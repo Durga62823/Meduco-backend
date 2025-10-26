@@ -37,13 +37,16 @@ exports.getAllocations = async (req, res) => {
     const userId = req.user._id;
     const role = req.user.role;
 
-    let query = {};
+    let query = { discharged: false }; // Exclude discharged patients by default
 
     if (role === "Doctor") {
-      query = { "patient": { $in: await Patient.find({ assigned_doctor: userId }).distinct("_id") } };
+      const patientIds = await Patient.find({ assigned_doctor: userId }).distinct("_id");
+      query.patient = { $in: patientIds };
     } else if (role === "Nurse") {
-      query = { "patient": { $in: await Patient.find({ assigned_nurse: userId }).distinct("_id") } };
+      const patientIds = await Patient.find({ assigned_nurse: userId }).distinct("_id");
+      query.patient = { $in: patientIds };
     }
+    // Admin sees all non-discharged allocations
 
     const allocations = await PatientAllocation.find(query)
       .populate("patient")  // populate patient details
